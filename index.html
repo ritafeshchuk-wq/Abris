@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Программа для ЭВМ «Абрис», версия 1.89. © d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a. Использование и распространение — с разрешения автора. Сторонние компоненты: PDF.js (Apache-2.0), jsPDF (MIT), JSZip (MIT), шрифты Liberation (SIL OFL 1.1) -->
+<!-- Программа для ЭВМ «Абрис», версия 1.90. © d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a. Использование и распространение — с разрешения автора. Сторонние компоненты: PDF.js (Apache-2.0), jsPDF (MIT), JSZip (MIT), шрифты Liberation (SIL OFL 1.1) -->
 <html lang="ru"><head><meta name="author" content="d1sco"><meta name="copyright" content="© d1sco, 2026"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Абрис — съёмка в чертёж и папки</title>
 <style>/* Программа для ЭВМ «Абрис». © d1sco, 2026 */
@@ -592,7 +592,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 /* Абрис — ядро: справочник кодов, чтение PCO/ARE, заявки из PDF, модель трассы */
 (function (root) {
   const G = (root.GEO = root.GEO || {});
-  G.APP = { name: 'Абрис', version: '1.89', year: 2026, author: 'd1sco', authorShort: 'd1sco', authorMark: 'sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a', notice: '© d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a' };
+  G.APP = { name: 'Абрис', version: '1.90', year: 2026, author: 'd1sco', authorShort: 'd1sco', authorMark: 'sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a', notice: '© d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a' };
 
   /* ---------- Эталонный профиль кодировки ---------- */
   // role: line — точки линии (соединяются по ".."), well — элемент колодца/камеры, point — отдельный знак, control — обоснование
@@ -1478,7 +1478,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return [x1 + t0 * dx, y1 + t0 * dy, x1 + t1 * dx, y1 + t1 * dy];
   }
   const rectsOverlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-  function segHitsRect(s, r) { return !!clipSeg(s[0], s[1], s[2], s[3], { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h }); }
+  function segHitsRect(s, r) { if ((s[0] < s[2] ? s[2] : s[0]) < r.x || (s[0] < s[2] ? s[0] : s[2]) > r.x + r.w || (s[1] < s[3] ? s[3] : s[1]) < r.y || (s[1] < s[3] ? s[1] : s[3]) > r.y + r.h) return false; return !!clipSeg(s[0], s[1], s[2], s[3], { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h }); }
 
   /* ---- что рисуем и в каких границах ---- */
   function drawable(model, st) {
@@ -2131,6 +2131,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   const n = v => (Math.round(v * 1000) / 1000);
   let clipSeq = 0;
 
+  // элементы, целиком лежащие за рамкой обрезки, всё равно не видны — в SVG и PDF их не выводим (на тяжёлых съёмках каждый лист иначе несёт всю сеть)
+  function inClip(items, c) { const m = 3, X0 = c.x - m, Y0 = c.y - m, X1 = c.x + c.w + m, Y1 = c.y + c.h + m;
+    return items.filter(q => { let x0, y0, x1, y1;
+      if (q.t === 'line') { x0 = Math.min(q.x1, q.x2); x1 = Math.max(q.x1, q.x2); y0 = Math.min(q.y1, q.y2); y1 = Math.max(q.y1, q.y2); }
+      else if (q.t === 'circle') { x0 = q.x - q.r; x1 = q.x + q.r; y0 = q.y - q.r; y1 = q.y + q.r; }
+      else if (q.t === 'poly' && q.pts && q.pts.length) { x0 = y0 = Infinity; x1 = y1 = -Infinity; for (const p of q.pts) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; } }
+      else return true;
+      return !(x1 < X0 || x0 > X1 || y1 < Y0 || y0 > Y1); }); } // NaN в координатах — сравнения ложны, элемент остаётся как раньше
   function svgItems(items) {
     let o = '';
     for (const it of items) {
@@ -2141,7 +2149,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       else if (it.t === 'poly') { const d = `M${it.pts.map(p => n(p[0]) + ' ' + n(p[1])).join('L')}${it.close ? 'Z' : ''}`; if (it.c !== 'transparent' || it.fill) o += `<path d="${d}" fill="${it.fill || 'none'}" stroke="${it.c}" stroke-width="${it.w}" stroke-linejoin="round"/>`;
         if (it.key) o += `<path d="${d}" fill="none" stroke="transparent" stroke-width="${/^wl:/.test(it.key) ? 3.6 : 2.4}" data-key="${esc(it.key)}" class="edl"><title>Клик — контур: изменить, удалить, окрасить</title></path>`; }
       else if (it.t === 'image') o += `<image href="${it.data}" x="${n(it.x)}" y="${n(it.y)}" width="${it.w}" height="${it.h}" preserveAspectRatio="xMidYMid meet"/>`;
-      else if (it.t === 'clip') { const id = 'cl' + (++clipSeq); o += `<clipPath id="${id}"><rect x="${n(it.x)}" y="${n(it.y)}" width="${n(it.w)}" height="${n(it.h)}"/></clipPath><g clip-path="url(#${id})">${svgItems(it.items)}</g>`; }
+      else if (it.t === 'clip') { const id = 'cl' + (++clipSeq); o += `<clipPath id="${id}"><rect x="${n(it.x)}" y="${n(it.y)}" width="${n(it.w)}" height="${n(it.h)}"/></clipPath><g clip-path="url(#${id})">${svgItems(inClip(it.items, it))}</g>`; }
       else if (it.t === 'hitc') o += `<circle cx="${n(it.x)}" cy="${n(it.y)}" r="${it.r}" fill="transparent" data-key="${esc(it.key)}" class="hitp"><title>Клик — исправить код или выделить точку</title></circle>`;
       else if (it.t === 'hit') o += `<rect x="${n(it.x)}" y="${n(it.y)}" width="${n(it.w)}" height="${n(it.h)}" fill="transparent" data-key="${esc(it.key)}" class="hit"><title>Двойной клик — изменить</title></rect>`;
       else if (it.t === 'text') {
@@ -2192,7 +2200,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           doc.addImage(it.data, pr.fileType || 'PNG', x, y, w, h);
         } catch (e) { /* картинку не удалось вставить — пропускаем */ }
       }
-      else if (it.t === 'clip') { doc.saveGraphicsState(); doc.rect(it.x, it.y, it.w, it.h, null); doc.clip(); doc.discardPath(); pdfItems(doc, it.items); doc.restoreGraphicsState(); }
+      else if (it.t === 'clip') { doc.saveGraphicsState(); doc.rect(it.x, it.y, it.w, it.h, null); doc.clip(); doc.discardPath(); pdfItems(doc, inClip(it.items, it)); doc.restoreGraphicsState(); }
       else if (it.t === 'text') {
         if (!it.s) continue;
         doc.setFont(it.font === 'serif' ? 'lserif' : 'lsans', it.bold ? 'bold' : 'normal'); doc.setFontSize(it.size);
@@ -2646,17 +2654,22 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     page.hots.forEach(hot => {
       const g = mk('g', { class: 'hot' + (hot.auto ? '' : ' manual') }), arm = mk('line', { class: 'hot-arm' }), knob = mk('circle', { class: 'hot-knob', r: knobR, tabindex: 0, role: 'slider', 'aria-label': 'Поворот колодца у точки ' + hot.point, 'aria-valuemin': 0, 'aria-valuemax': 179 }), grab = mk('circle', { class: 'hot-grab', r: grabR });
       const place = az => { const a = az * Math.PI / 180, R = hot.len + 3 + knobR, x = hot.cx + Math.sin(a) * R, y = hot.cy - Math.cos(a) * R; arm.setAttribute('x1', hot.cx); arm.setAttribute('y1', hot.cy); arm.setAttribute('x2', x); arm.setAttribute('y2', y); [knob, grab].forEach(c => { c.setAttribute('cx', x); c.setAttribute('cy', y); }); knob.setAttribute('aria-valuenow', Math.round(az)); };
-      let az = hot.az + (hot.flip ? 180 : 0), side = 0, raf = 0; place(az);
-      const apply = () => { raf = 0; o.wellAngle[hot.point] = String(Math.round(((az % 180) + 180) % 180)); const was = S.scheme ? null : pageId(o.abris.pages, S.page); compute(o); if (was) S.page = findPage(o.abris.pages, was, hot.point); refreshPreview(); };
+      let az = hot.az + (hot.flip ? 180 : 0), side = 0, keyT = 0; const az0 = az; place(az);
+      // пока тянем — поворачиваем только контур этого колодца на экране (быстро); весь абрис пересчитывается один раз, когда отпустили
+      let spinEls = null; const spin = () => { if (!spinEls) { const draw = svg.parentNode && svg.parentNode.querySelector('.sheet-draw'); spinEls = [];
+          if (draw) draw.querySelectorAll('[data-key="wl:' + CSS.escape(String(hot.point)) + '"]').forEach(e => { let b; try { b = e.getBBox(); } catch (_) { return; } if (Math.hypot(b.x + b.width / 2 - hot.cx, b.y + b.height / 2 - hot.cy) > hot.len + 3) return; spinEls.push(e); const v = e.previousElementSibling; if (v && v.tagName === 'path' && !v.hasAttribute('data-key')) spinEls.push(v); }); }
+        spinEls.forEach(e => e.setAttribute('transform', 'rotate(' + (az - az0).toFixed(2) + ' ' + hot.cx + ' ' + hot.cy + ')')); };
+      const setAngle = () => { o.wellAngle[hot.point] = String(Math.round(((az % 180) + 180) % 180)); const was = S.scheme ? null : pageId(o.abris.pages, S.page); compute(o); if (was) S.page = findPage(o.abris.pages, was, hot.point); };
+      const apply = () => { setAngle(); refreshPreview(); };
       const toAz = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return Math.atan2(q.x - hot.cx, -(q.y - hot.cy)) * 180 / Math.PI; };
       let moved = false; grab.addEventListener('touchstart', ev => ev.preventDefault(), { passive: false }); // iOS: не отдавать жест прокрутке
       grab.addEventListener('pointerdown', ev => { ev.preventDefault(); const now = Date.now(), lt = S.lastTap; S.lastTap = { point: hot.point, t: now };
         if (lt && lt.point === hot.point && now - lt.t < 400) { S.lastTap = null; delete o.wellAngle[hot.point]; const was = S.scheme ? null : pageId(o.abris.pages, S.page); compute(o); if (was) S.page = findPage(o.abris.pages, was, hot.point); render(); toast('Поворот колодца — снова автоматический'); return; }
         grab.setPointerCapture(ev.pointerId); g.classList.add('drag'); S.hotDrag = true; moved = false; side = Math.round((toAz(ev) - az) / 180) * 180; });
-      grab.addEventListener('pointermove', ev => { if (!g.classList.contains('drag')) return; moved = true; az = toAz(ev) - side; if (ev.shiftKey) az = Math.round(az / 15) * 15; place(az); if (!raf) raf = requestAnimationFrame(apply); });
-      const end = () => { if (!g.classList.contains('drag')) return; g.classList.remove('drag'); S.hotDrag = false; if (raf) cancelAnimationFrame(raf); if (moved) { apply(); render(); } };
+      grab.addEventListener('pointermove', ev => { if (!g.classList.contains('drag')) return; moved = true; az = toAz(ev) - side; if (ev.shiftKey) az = Math.round(az / 15) * 15; place(az); spin(); });
+      const end = () => { if (!g.classList.contains('drag')) return; g.classList.remove('drag'); S.hotDrag = false; if (moved) { setTimeout(() => { setAngle(); render(); }, 0); } }; // пауза в 0 мс — успевает отрисоваться ручка на месте, потом пересчёт
       grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
-      knob.addEventListener('keydown', ev => { const d = ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : 0; if (!d) return; ev.preventDefault(); az += d * (ev.shiftKey ? 15 : 1); place(az); apply(); });
+      knob.addEventListener('keydown', ev => { const d = ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : 0; if (!d) return; ev.preventDefault(); az += d * (ev.shiftKey ? 15 : 1); place(az); spin(); clearTimeout(keyT); keyT = setTimeout(apply, 400); }); // стрелки: пересчёт через 0,4 с после последнего нажатия
       g.append(arm, knob, grab); svg.append(g);
     });
     return svg;
