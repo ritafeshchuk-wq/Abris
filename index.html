@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Программа для ЭВМ «Абрис», версия 1.90. © d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a. Использование и распространение — с разрешения автора. Сторонние компоненты: PDF.js (Apache-2.0), jsPDF (MIT), JSZip (MIT), шрифты Liberation (SIL OFL 1.1) -->
+<!-- Программа для ЭВМ «Абрис», версия 1.91. © d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a. Использование и распространение — с разрешения автора. Сторонние компоненты: PDF.js (Apache-2.0), jsPDF (MIT), JSZip (MIT), шрифты Liberation (SIL OFL 1.1) -->
 <html lang="ru"><head><meta name="author" content="d1sco"><meta name="copyright" content="© d1sco, 2026"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Абрис — съёмка в чертёж и папки</title>
 <style>/* Программа для ЭВМ «Абрис». © d1sco, 2026 */
@@ -63,7 +63,7 @@ body.drag .work{outline:3px dashed var(--red);outline-offset:-8px}
 .fixed{margin:0 0 6px;padding:7px 10px;background:#e7f3ea;color:#1f5a35;border-left:3px solid #2c7a4b;border-radius:0 5px 5px 0;font-size:13px}.link{border:0;background:none;padding:0;color:var(--blue);text-decoration:underline;cursor:pointer;font-size:13px}
 .pts{margin-top:10px;border:1px solid var(--line);border-radius:6px;padding:8px 10px}.pts summary{cursor:pointer;font-weight:600;font-size:13.5px}.ptbl td:first-child{width:44px;font-weight:600}.ptbl td:nth-child(2){width:130px}.ptbl td:last-child{width:auto;font-size:12.5px;color:var(--muted)}.ptbl td i{color:var(--warn);font-style:normal}.ptbl .chg input{border-color:#2c7a4b;background:#f0f8f2}.ptbl .unk input{border-color:#b00020;background:#fff5f5}
 .sheet{position:relative}.sheet-hot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;touch-action:none}.hot-arm{stroke:#1f3a93;stroke-width:.3;stroke-dasharray:1 .8;opacity:.7}
-.hot-knob{fill:#fff;stroke:#1f3a93;stroke-width:.6;pointer-events:none}.hot.manual .hot-knob{fill:#1f3a93}.hot-grab{fill:transparent;pointer-events:all;cursor:grab;touch-action:none}.hot.drag .hot-grab{cursor:grabbing}.hot.drag .hot-knob{stroke-width:1}
+.hot-knob{fill:#fff;stroke:#1f3a93;stroke-width:.6;pointer-events:none}.hot.manual .hot-knob{fill:#1f3a93}.hot-grab{fill:transparent;pointer-events:all;cursor:grab;touch-action:none}.hot.drag .hot-grab{cursor:grabbing}.hot-move{fill:none;stroke:transparent;pointer-events:stroke;cursor:move;touch-action:none}.hot-move:hover,.hot.moving .hot-move{stroke:rgba(31,58,147,.18)}.link-mode .sheet-hot:not(.link-ov){display:none}.hot.drag .hot-knob{stroke-width:1}
 .hot-knob:focus-visible{outline:none;stroke:#c8202b;stroke-width:1}.desk-hint{margin:0;padding:6px 14px;font-size:12.5px;color:var(--muted);background:#fff;border-bottom:1px solid var(--line)}
 @media print{.sheet-hot{display:none}}
 .probe{display:grid;gap:6px;max-width:760px}.probe input{border:1px solid var(--line);border-radius:5px;padding:8px 10px;font:15px/1.2 ui-monospace,Consolas,monospace}.probe-out{margin:0;padding:8px 10px;border-radius:5px;background:#f3f4f5;font-size:13.5px;min-height:36px}.probe-out.good{background:#e7f3ea;color:#1f5a35}.probe-out.bad{background:var(--warn-bg);color:#5c3d00}
@@ -592,7 +592,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 /* Абрис — ядро: справочник кодов, чтение PCO/ARE, заявки из PDF, модель трассы */
 (function (root) {
   const G = (root.GEO = root.GEO || {});
-  G.APP = { name: 'Абрис', version: '1.90', year: 2026, author: 'd1sco', authorShort: 'd1sco', authorMark: 'sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a', notice: '© d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a' };
+  G.APP = { name: 'Абрис', version: '1.91', year: 2026, author: 'd1sco', authorShort: 'd1sco', authorMark: 'sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a', notice: '© d1sco, 2026. Все права защищены. Отпечаток автора sha256:328908ed1181127a9f21b77d19d70a47e4ad0be284785c97777810ddff0d519a' };
 
   /* ---------- Эталонный профиль кодировки ---------- */
   // role: line — точки линии (соединяются по ".."), well — элемент колодца/камеры, point — отдельный знак, control — обоснование
@@ -1287,9 +1287,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const wells = pts.filter(p => p.well).map(p => {
       let best = null; segs.forEach(sg => [[sg.a, sg.b], [sg.b, sg.a]].forEach(([u, v]) => { const d = Math.hypot(u.x - p.x, u.y - p.y); if (d <= Math.max(3, p.well.l) && (!best || d < best.d)) best = { d, az: Math.atan2(v.y - u.y, v.x - u.x) }; }));
       const manual = wellAngles && wellAngles[p.name] != null && wellAngles[p.name] !== '' && isFinite(+wellAngles[p.name]);
-      const L = p.well.l / 2, W = p.well.w / 2, oct = p.well.shape === 'oct', endW = oct && +String(p.well.end || '').replace(',', '.') > 0 ? Math.min(asMeters(p.well.end), p.well.w) / 2 : W / 2, tap = oct && +String(p.well.taper || '').replace(',', '.') > 0 ? Math.min(asMeters(p.well.taper), L) : Math.min(W / 2, L / 2), c = oct ? 1 : 0;
-      const circ = p.well.shape === 'round' ? Array.from({ length: 36 }, (_, i) => [L * Math.cos(i * Math.PI / 18), L * Math.sin(i * Math.PI / 18)]) : null;
-      const loc = circ ? circ : c ? [[L - tap, W], [L, endW], [L, -endW], [L - tap, -W], [-L + tap, -W], [-L, -endW], [-L, endW], [-L + tap, W]] : [[L, W], [L, -W], [-L, -W], [-L, W]];
+      // форма и смещение, заданные вручную: нестандартный колодец — люк (обечайка) не по центру; смещение в метрах вдоль оси (u) и поперёк (v), поворачивается вместе с колодцем
+      const shp = (opts.wellShapes && opts.wellShapes[p.name]) || p.well.shape, sh0 = opts.wellShifts && opts.wellShifts[p.name], su = sh0 && isFinite(+sh0.u) ? +sh0.u : 0, sv = sh0 && isFinite(+sh0.v) ? +sh0.v : 0;
+      const L = p.well.l / 2, W = p.well.w / 2, oct = shp === 'oct', endW = oct && +String(p.well.end || '').replace(',', '.') > 0 ? Math.min(asMeters(p.well.end), p.well.w) / 2 : W / 2, tap = oct && +String(p.well.taper || '').replace(',', '.') > 0 ? Math.min(asMeters(p.well.taper), L) : Math.min(W / 2, L / 2), c = oct ? 1 : 0;
+      const circ = shp === 'round' ? Array.from({ length: 36 }, (_, i) => [L * Math.cos(i * Math.PI / 18), L * Math.sin(i * Math.PI / 18)]) : null;
+      const loc = (circ ? circ : c ? [[L - tap, W], [L, endW], [L, -endW], [L - tap, -W], [-L + tap, -W], [-L, -endW], [-L, endW], [-L + tap, W]] : [[L, W], [L, -W], [-L, -W], [-L, W]]).map(([u, v]) => [u + su, v + sv]);
       const polyAt = a => { const ca = Math.cos(a), sa = Math.sin(a); return loc.map(([u, v]) => [p.x + u * ca - v * sa, p.y + u * sa + v * ca]); }; // (вдоль оси u, поперёк v) → X = x0 + u·cos − v·sin; Y = y0 + u·sin + v·cos
       // ориентация по стенкам: трубы снимаются на выходе из колодца, значит эти точки лежат на контуре — подбираем поворот, при котором контур проходит через них
       let wallFit = null;
@@ -1307,9 +1309,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           let bestA = null; for (let deg = 0; deg < 180; deg += 1) { const a = deg * Math.PI / 180, r = rmsAt(a); if (!bestA || r < bestA.rms) bestA = { a, rms: r }; }
           if (axis != null) { const rA = rmsAt(axis); if (rA <= Math.max(0.2, bestA.rms + 0.08)) wallFit = { az: axis, rms: rA, n: walls.length, byMain: true }; } // торцы перпендикулярно магистрали, если это не спорит с остальными стенками
           if (!wallFit && bestA.rms <= 0.12 && (walls.length >= 2 || !best || bestA.rms <= 0.05)) wallFit = { az: bestA.a, rms: bestA.rms, n: walls.length, bend }; } }
-      const az = manual ? (+wellAngles[p.name]) * Math.PI / 180 : wallFit ? wallFit.az : (best ? best.az : Math.PI / 2); // азимут длинной оси от севера (X) по часовой
-      return { point: p, title: p.well.title, bySize: !!p.well.bySize, noMatch: !!p.well.noMatch, l: p.well.l, w: p.well.w, shape: p.well.shape, auto: !manual, oriented: manual || !!best || !!wallFit, byWalls: !!wallFit, byMain: !!(wallFit && wallFit.byMain), wallRms: wallFit ? wallFit.rms : null, azDeg: ((az * 180 / Math.PI) % 180 + 180) % 180,
-        poly: polyAt(az) };
+      const az0 = manual ? (+wellAngles[p.name]) * Math.PI / 180 : wallFit ? wallFit.az : (best ? best.az : Math.PI / 2), az = su || sv ? ((az0 % Math.PI) + Math.PI) % Math.PI : az0; // азимут длинной оси от севера (X) по часовой; у смещённого — 0…180°, смещение отсчитывается от этой оси
+      return { point: p, title: p.well.title, bySize: !!p.well.bySize, noMatch: !!p.well.noMatch, l: p.well.l, w: p.well.w, shape: shp, shapeSet: !!(opts.wellShapes && opts.wellShapes[p.name]), shift: su || sv ? { u: su, v: sv } : null, auto: !manual, oriented: manual || !!best || !!wallFit, byWalls: !!wallFit, byMain: !!(wallFit && wallFit.byMain), wallRms: wallFit ? wallFit.rms : null, azDeg: ((az * 180 / Math.PI) % 180 + 180) % 180,
+        poly: polyAt(az), cx: p.x + su * Math.cos(az) - sv * Math.sin(az), cy: p.y + su * Math.sin(az) + sv * Math.cos(az) }; // cx, cy — центр контура (X, Y); у смещённого колодца не совпадает с люком
     });
     wells.filter(w => w.noMatch).forEach(w => warnings.push('Колодец у точки ' + w.point.name + ': размер ' + w.l.toFixed(2).replace('.', ',') + '×' + w.w.toFixed(2).replace('.', ',') + ' не похож ни на один колодец из базы (допуск ' + Math.round((+profile.wellTol || 0.15) * 100) + ' см) — построен ' + (w.shape === 'oct' ? 'восьмиугольник' : 'прямоугольник') + ' по размерам. Проверьте размер или добавьте колодец в «Кодировку»'));
     wells.filter(w => !w.oriented && w.shape !== 'round').forEach(w => warnings.push('Колодец у точки ' + w.point.name + ': рядом нет отрезка трассы — поверните вручную (азимут длинной оси)'));
@@ -1543,7 +1545,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       items.push({ t: 'poly', pts: P, close: true, w: opt.mini ? 0.2 : wpk ? 0.6 : 0.45, c: wpk ? '#e05a00' : INK, fill: null, z: 1, key: opt.mini ? null : 'wl:' + wl.point.name });
       if (opt.mini) return; P.forEach((a, i) => chLines.push([a[0], a[1], P[(i + 1) % P.length][0], P[(i + 1) % P.length][1]]));
       const cx = px(wl.point.y), cy = py(wl.point.x); if (cx < area.x || cx > area.x + area.w || cy < area.y || cy > area.y + area.h) return;
-      if (wl.shape !== 'round') hots.push({ point: wl.point.name, cx, cy, az: wl.azDeg, len: wl.l / 2 * k, auto: wl.auto });
+      hots.push({ point: wl.point.name, cx, cy, az: wl.azDeg, len: (wl.l / 2 + (wl.shift ? Math.hypot(wl.shift.u, wl.shift.v) : 0)) * k, auto: wl.auto, round: wl.shape === 'round', poly: P, k });
       wellCaps.push({ name: wl.point.name, x: cx, y: cy, r0: Math.max(...P.map(a => Math.hypot(a[0] - cx, a[1] - cy))), text: wl.shape === 'round' ? ((wl.title ? wl.title + ' ' : '') + 'д' + Math.round(wl.l * 1000)) : ((wl.title ? (wl.bySize ? '≈' : '') + wl.title + ' ' : '') + fmt(wl.l, 2) + '×' + fmt(wl.w, 2)).trim() });
     });
     // линии
@@ -2270,7 +2272,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const layer = p.cross || p.role === 'situ' ? 'СИТУАЦИЯ' : 'ТОЧКИ'; point(layer, p.x, p.y, isFinite(p.h) ? p.h : 0);
       text('НОМЕРА', p.x + th * 0.4, p.y + th * 0.4, p.label || String(p.name), th);
       if (isFinite(p.h) && !p.noH) text('ОТМЕТКИ', p.x - th * 1.3, p.y + th * 0.4, p.h.toFixed(3).replace('.', ','), th * 0.8); });
-    (model.wells || []).forEach(wl => { if (wl.shape === 'round') circle('КОЛОДЦЫ', wl.point.x, wl.point.y, wl.l / 2); else poly('КОЛОДЦЫ', wl.poly, true); if (wl.title || wl.l) text('КОЛОДЦЫ', wl.point.x + (wl.l || 1) / 2 + th * 0.3, wl.point.y - (wl.w || wl.l || 1) / 2, ((wl.bySize ? '~' : '') + (wl.title || '') + ' ' + wl.l.toFixed(2).replace('.', ',') + 'x' + wl.w.toFixed(2).replace('.', ',')).trim(), th * 0.8); });
+    (model.wells || []).forEach(wl => { if (wl.shape === 'round') circle('КОЛОДЦЫ', wl.cx != null ? wl.cx : wl.point.x, wl.cx != null ? wl.cy : wl.point.y, wl.l / 2); else poly('КОЛОДЦЫ', wl.poly, true); if (wl.title || wl.l) text('КОЛОДЦЫ', wl.point.x + (wl.l || 1) / 2 + th * 0.3, wl.point.y - (wl.w || wl.l || 1) / 2, ((wl.bySize ? '~' : '') + (wl.title || '') + ' ' + wl.l.toFixed(2).replace('.', ',') + 'x' + wl.w.toFixed(2).replace('.', ',')).trim(), th * 0.8); });
     (model.chambers || []).forEach(ch => { if (ch.circle) { circle('КАМЕРЫ', ch.circle.x, ch.circle.y, ch.circle.r); text('КАМЕРЫ', ch.circle.x + ch.circle.r + th * 0.3, ch.circle.y, (ch.shapeLabel || 'камера') + ' д' + Math.round(ch.diam * 1000), th * 0.8); return; }
       if (ch.grate) { poly('КАМЕРЫ', ch.poly, true); text('КАМЕРЫ', ch.poly[0][0], ch.poly[0][1] - th * 1.2, 'реш. ' + ch.sides[0].toFixed(2).replace('.', ',') + 'x' + ch.sides[1].toFixed(2).replace('.', ','), th * 0.8); return; }
       if (ch.shapeLabel && ch.poly.length >= 3) { const cx = ch.poly.reduce((t, q) => t + q[0], 0) / ch.poly.length, cy = ch.poly.reduce((t, q) => t + q[1], 0) / ch.poly.length; text('КАМЕРЫ', cx, cy, ch.shapeLabel, th * 0.8, 0, 'mid'); }
@@ -2410,7 +2412,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   /* ---------- объекты ---------- */
   function rebuild() {
     const prev = new Map(S.objects.map(o => [o.key, o])), objs = [];
-    const get = (key, tlg) => { let o = objs.find(x => x.key === key); if (!o) { const p = prev.get(key); o = { key, tlg, row: null, survey: null, files: [], f: p ? p.f : {}, edited: p ? p.edited : {}, fix: p ? p.fix : {}, fixSkip: p ? p.fixSkip : {}, codeEdit: p ? p.codeEdit : {}, editMark: p ? (p.editMark || {}) : {}, paint: p ? (p.paint || { sg: {}, wl: {} }) : { sg: {}, wl: {} }, wellAngle: p ? p.wellAngle : {}, slabSkip: p ? p.slabSkip : {}, sheetOf: p ? (p.sheetOf || {}) : {}, scaleOf: p ? (p.scaleOf || {}) : {}, roundCh: p ? (p.roundCh || {}) : {}, userShapes: p ? (p.userShapes || []) : [], hideCh: p ? (p.hideCh || {}) : {}, trench: p ? p.trench : undefined, clockShift: p ? (p.clockShift || 0) : 0, showDiff: p ? p.showDiff : undefined, diffOnly: p ? p.diffOnly : undefined }; objs.push(o); } return o; };
+    const get = (key, tlg) => { let o = objs.find(x => x.key === key); if (!o) { const p = prev.get(key); o = { key, tlg, row: null, survey: null, files: [], f: p ? p.f : {}, edited: p ? p.edited : {}, fix: p ? p.fix : {}, fixSkip: p ? p.fixSkip : {}, codeEdit: p ? p.codeEdit : {}, editMark: p ? (p.editMark || {}) : {}, paint: p ? (p.paint || { sg: {}, wl: {} }) : { sg: {}, wl: {} }, wellAngle: p ? p.wellAngle : {}, wellShift: p ? (p.wellShift || {}) : {}, wellShape: p ? (p.wellShape || {}) : {}, slabSkip: p ? p.slabSkip : {}, sheetOf: p ? (p.sheetOf || {}) : {}, scaleOf: p ? (p.scaleOf || {}) : {}, roundCh: p ? (p.roundCh || {}) : {}, userShapes: p ? (p.userShapes || []) : [], hideCh: p ? (p.hideCh || {}) : {}, trench: p ? p.trench : undefined, clockShift: p ? (p.clockShift || 0) : 0, showDiff: p ? p.showDiff : undefined, diffOnly: p ? p.diffOnly : undefined }; objs.push(o); } return o; };
     S.rows.forEach(r => { get(G.normJob(r.tlg), r.tlg).row = r; });
     // ключ объекта: имя файла. Заявка находится по точному совпадению, по началу имени («35959-26dop» → заявка 35959-26) или по имени проекта внутри файла
     const rowKeys = S.rows.map(r => G.normJob(r.tlg)).sort((u, v) => v.length - u.length);
@@ -2457,7 +2459,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     o.gnbTr = o.job ? G.gnbPromery(o.job, { diam: st.draw.gnbDiam || '160' }) : {};
     o.allEdits = Object.assign({}, o.newTr, o.gnbTr, o.codeEdit);
     const job = o.job ? G.renameJob(G.applyFixes(o.job, o.fix, o.allEdits), o.rename || {}) : { name: o.tlg, points: [] };
-    o.model = G.buildModel(job, st.profile, o.edited.netKey ? o.f.netKey : (r ? r.network : ''), { wellAngles: o.wellAngle, noSlabGuess: o.slabSkip, roundChambers: o.roundCh || {}, userShapes: o.userShapes || [], hideChambers: o.hideCh || {}, noTypoAsk: o.fixSkip, trenchAuto: o.trench === 'yes', cutLinks: o.cutLinks || {}, segDiam: o.segDiam || {} });
+    o.model = G.buildModel(job, st.profile, o.edited.netKey ? o.f.netKey : (r ? r.network : ''), { wellAngles: o.wellAngle, wellShifts: o.wellShift || {}, wellShapes: o.wellShape || {}, noSlabGuess: o.slabSkip, roundChambers: o.roundCh || {}, userShapes: o.userShapes || [], hideChambers: o.hideCh || {}, noTypoAsk: o.fixSkip, trenchAuto: o.trench === 'yes', cutLinks: o.cutLinks || {}, segDiam: o.segDiam || {} });
     const act = st.people.performers.find(p => p.id === st.people.active) || st.people.performers[0] || {};
     const date = r && r.date ? r.date : G.ruDate(job.date), ins = st.instruments;
     // состав бригады: из заявки (колонка «Исполнитель»), а если там пусто или выбран «всегда мой состав» — из настроек
@@ -2607,7 +2609,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   function schemeZoom(o, f, fx, fy) { const v = o.view || (o.view = schemeFit(o)), Ww = SW * v.den / 1000, Wh = SH * v.den / 1000, Y = v.cy - Ww / 2 + fx * Ww, X = v.cx + Wh / 2 - fy * Wh, den = Math.max(5, Math.min(v.den / f, schemeFit(o).den * 1.5)), Ww2 = SW * den / 1000, Wh2 = SH * den / 1000;
     o.view = { den, cy: Y - (fx - 0.5) * Ww2, cx: X + (fy - 0.5) * Wh2 }; redrawScheme(o); }
   function schemePan(o, dxmm, dymm) { const v = o.view; if (!v) return; v.cy -= dxmm * v.den / 1000; v.cx += dymm * v.den / 1000; redrawScheme(o); }
-  let schemeRaf = 0; function redrawScheme(o) { if (schemeRaf) return; schemeRaf = requestAnimationFrame(() => { schemeRaf = 0; const sh = $('.sheet'); if (!sh || !S.scheme) return; const page = schemePage(o); const d = sh.querySelector('.sheet-draw'); if (d) d.innerHTML = G.pageSVG(page); if (S.hotDrag) return; const old = sh.querySelector('.sheet-hot'); if (old) old.remove(); if (page.hots.length) sh.append(hotLayer(o, page)); /* пока тянем ручку, слой ручек не пересоздаём — иначе палец/мышь теряют ручку */ const zl = $('.zoom-val'); if (zl) zl.textContent = '1:' + Math.round(page.den); }); }
+  let schemeRaf = 0; function redrawScheme(o) { if (schemeRaf) return; schemeRaf = requestAnimationFrame(() => { schemeRaf = 0; const sh = $('.sheet'); if (!sh || !S.scheme) return; const page = schemePage(o); const d = sh.querySelector('.sheet-draw'); if (d) d.innerHTML = G.pageSVG(page); if (S.hotDrag) return; const old = sh.querySelector('.sheet-hot:not(.link-ov)'); /* слой правки связей не трогаем — иначе после приближения или сдвига схемы связи перестают тянуться */ if (old) old.remove(); if (page.hots.length) sh.append(hotLayer(o, page)); /* пока тянем ручку, слой ручек не пересоздаём — иначе палец/мышь теряют ручку */ const zl = $('.zoom-val'); if (zl) zl.textContent = '1:' + Math.round(page.den); }); }
   function pageNames(pages) { return pages.map((p, i) => p.kind === 'title' ? 'Титульник' : p.kind === 'back' ? 'Задняя' : p.kind === 'table' && /Изменения/.test(p.name || '') ? 'Изменения' : p.kind === 'photo' ? 'Фото' : p.kind === 'section' ? 'Колодцы' : p.kind === 'detail' ? (p.sheetNo ? 'Узлы к л. ' + p.sheetNo : 'Узлы') : p.kind === 'control' ? 'Обоснование' : p.kind === 'trench' ? 'Траншея' : p.kind === 'table' ? (p.name === 'Ведомость длин' ? 'Длины' : 'Каталог') : 'Лист ' + (pages.slice(0, i + 1).filter(x => x.kind === 'sheet').length)); }
   function desk() {
     const o = cur(), pages = o.abris.pages; if (S.page >= pages.length) S.page = 0; if (S.scheme && !o.model.points.length) S.scheme = false;
@@ -2658,8 +2660,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       // пока тянем — поворачиваем только контур этого колодца на экране (быстро); весь абрис пересчитывается один раз, когда отпустили
       let spinEls = null; const spin = () => { if (!spinEls) { const draw = svg.parentNode && svg.parentNode.querySelector('.sheet-draw'); spinEls = [];
           if (draw) draw.querySelectorAll('[data-key="wl:' + CSS.escape(String(hot.point)) + '"]').forEach(e => { let b; try { b = e.getBBox(); } catch (_) { return; } if (Math.hypot(b.x + b.width / 2 - hot.cx, b.y + b.height / 2 - hot.cy) > hot.len + 3) return; spinEls.push(e); const v = e.previousElementSibling; if (v && v.tagName === 'path' && !v.hasAttribute('data-key')) spinEls.push(v); }); }
-        spinEls.forEach(e => e.setAttribute('transform', 'rotate(' + (az - az0).toFixed(2) + ' ' + hot.cx + ' ' + hot.cy + ')')); };
-      const setAngle = () => { o.wellAngle[hot.point] = String(Math.round(((az % 180) + 180) % 180)); const was = S.scheme ? null : pageId(o.abris.pages, S.page); compute(o); if (was) S.page = findPage(o.abris.pages, was, hot.point); };
+        const mvz = g.querySelector('.hot-move'); (mvz ? spinEls.concat([mvz]) : spinEls).forEach(e => e.setAttribute('transform', 'rotate(' + (az - az0).toFixed(2) + ' ' + hot.cx + ' ' + hot.cy + ')')); };
+      const setAngle = () => { const ra = Math.round(az), sh = o.wellShift && o.wellShift[hot.point]; if (sh && Math.floor(ra / 180) % 2) o.wellShift[hot.point] = { u: -sh.u, v: -sh.v }; // повернули за 180° — ось хранится 0…180°, смещение переворачиваем вместе с ней
+        o.wellAngle[hot.point] = String(((ra % 180) + 180) % 180); const was = S.scheme ? null : pageId(o.abris.pages, S.page); compute(o); if (was) S.page = findPage(o.abris.pages, was, hot.point); };
       const apply = () => { setAngle(); refreshPreview(); };
       const toAz = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return Math.atan2(q.x - hot.cx, -(q.y - hot.cy)) * 180 / Math.PI; };
       let moved = false; grab.addEventListener('touchstart', ev => ev.preventDefault(), { passive: false }); // iOS: не отдавать жест прокрутке
@@ -2670,7 +2673,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const end = () => { if (!g.classList.contains('drag')) return; g.classList.remove('drag'); S.hotDrag = false; if (moved) { setTimeout(() => { setAngle(); render(); }, 0); } }; // пауза в 0 мс — успевает отрисоваться ручка на месте, потом пересчёт
       grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
       knob.addEventListener('keydown', ev => { const d = ev.key === 'ArrowLeft' || ev.key === 'ArrowDown' ? -1 : ev.key === 'ArrowRight' || ev.key === 'ArrowUp' ? 1 : 0; if (!d) return; ev.preventDefault(); az += d * (ev.shiftKey ? 15 : 1); place(az); spin(); clearTimeout(keyT); keyT = setTimeout(apply, 400); }); // стрелки: пересчёт через 0,4 с после последнего нажатия
-      g.append(arm, knob, grab); svg.append(g);
+      // перемещение контура: тянуть за линию контура (люк остаётся на месте — для колодцев со смещённой обечайкой); щелчок без движения — меню колодца
+      if (hot.poly && hot.poly.length > 2) { const mv = mk('path', { class: 'hot-move', d: 'M' + hot.poly.map(q => q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join('L') + 'Z', 'stroke-width': Math.max(1.2, 12 / pxmm) }); let md = null;
+        const toPt = ev => { const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); };
+        const els = () => { const draw = svg.parentNode && svg.parentNode.querySelector('.sheet-draw'), out = []; if (draw) draw.querySelectorAll('[data-key="wl:' + CSS.escape(String(hot.point)) + '"]').forEach(e => { let b; try { b = e.getBBox(); } catch (_) { return; } if (Math.hypot(b.x + b.width / 2 - hot.cx, b.y + b.height / 2 - hot.cy) > hot.len + 3) return; out.push(e); const v = e.previousElementSibling; if (v && v.tagName === 'path' && !v.hasAttribute('data-key')) out.push(v); }); return out; };
+        mv.addEventListener('touchstart', ev => ev.preventDefault(), { passive: false });
+        mv.addEventListener('pointerdown', ev => { if (ev.button) return; ev.preventDefault(); ev.stopPropagation(); const q = toPt(ev); md = { x: q.x, y: q.y, dx: 0, dy: 0, moved: false, els: null }; try { mv.setPointerCapture(ev.pointerId); } catch (_) {} });
+        mv.addEventListener('pointermove', ev => { if (!md) return; const q = toPt(ev); md.dx = q.x - md.x; md.dy = q.y - md.y; if (!md.moved && Math.hypot(md.dx, md.dy) * pxmm < 4) return; if (!md.moved) { md.moved = true; md.els = els(); g.classList.add('moving'); S.hotDrag = true; }
+          const tr = 'translate(' + md.dx.toFixed(2) + ' ' + md.dy.toFixed(2) + ')'; md.els.forEach(e => e.setAttribute('transform', tr)); mv.setAttribute('transform', tr); });
+        const mEnd = ev => { if (!md) return; const d = md; md = null; g.classList.remove('moving'); S.hotDrag = false;
+          if (!d.moved) { if (ev.type === 'pointerup') wellMenu(o, hot.point, ev); return; }
+          const dX = -d.dy / hot.k, dY = d.dx / hot.k, a = (((hot.az % 180) + 180) % 180) * Math.PI / 180, st = ev.shiftKey ? 0.05 : 0.01, rnd = x => Math.round(x / st) * st; // лист → метры: вправо = восток (Y), вверх = север (X)
+          const old = (o.wellShift = o.wellShift || {})[hot.point] || { u: 0, v: 0 }, u = rnd(old.u + dX * Math.cos(a) + dY * Math.sin(a)), v = rnd(old.v - dX * Math.sin(a) + dY * Math.cos(a));
+          if (Math.abs(u) < 0.005 && Math.abs(v) < 0.005) delete o.wellShift[hot.point]; else { o.wellShift[hot.point] = { u: +u.toFixed(3), v: +v.toFixed(3) }; if (o.wellAngle[hot.point] == null || o.wellAngle[hot.point] === '') o.wellAngle[hot.point] = String(Math.round((((hot.az % 180) + 180) % 180) * 10) / 10); } // поворот фиксируем: сдвинутый контур не должен сам разворачиваться
+          setTimeout(() => { const was = S.scheme ? null : pageId(o.abris.pages, S.page); compute(o); if (was) S.page = findPage(o.abris.pages, was, hot.point); render(); toast('Колодец у т. ' + hot.point + ': контур смещён от центра люка на ' + G.fmtNum(u, 2) + ' вдоль, ' + G.fmtNum(v, 2) + ' поперёк'); }, 0); };
+        mv.addEventListener('pointerup', mEnd); mv.addEventListener('pointercancel', mEnd);
+        g.append(mv); }
+      if (!hot.round) g.append(arm, knob, grab); svg.append(g);
     });
     return svg;
   }
@@ -2743,15 +2762,21 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       ['Отмена', null]]);
   }
   /* щелчок по контуру колодца или камеры: окраска в оранжевый */
+  const SHAPE_RU = { rect: 'прямоугольник', oct: 'восьмиугольник', round: 'круглый' };
   function wellMenu(o, name, ev) {
     const on = !!o.paint.wl[name], us = (o.userShapes || []).find(x => x.pts.map(String).includes(String(name)));
     const ch = !us && (o.model.chambers || []).find(c => !c.user && c.points && c.points[0] && String(c.points[0].name) === String(name));
     const chNames = ch ? ch.points.map(q => q.name) : [];
+    const wl = !us && !ch && (o.model.wells || []).find(w => String(w.point.name) === String(name)), wShape = (o.wellShape = o.wellShape || {}), wShift = (o.wellShift = o.wellShift || {});
+    const setShape = v => { if (v) wShape[name] = v; else delete wShape[name]; compute(o); render(); toast('Колодец у т. ' + name + ': ' + (v ? SHAPE_RU[v] : 'форма по коду')); };
+    const shapeItems = wl ? [['rect', 'Форма: прямоугольник'], ['oct', 'Форма: восьмиугольник (ККС)'], ['round', 'Форма: круглый']].filter(([k]) => k !== wl.shape).map(([k, t]) => [t, () => setShape(k)])
+      .concat(wShape[name] ? [['Форма — как в коде', () => setShape(null)]] : [], wShift[name] ? [['Контур — по центру люка (убрать смещение)', () => { delete wShift[name]; compute(o); render(); toast('Колодец у т. ' + name + ': контур снова по центру люка'); }]] : []) : [];
     popMenu(ev, us ? 'контур «' + (us.label || 'без подписи') + '» · т. ' + us.pts.join(', ') : ch ? 'контур' + (ch.shapeLabel ? ' «' + ch.shapeLabel + '»' : '') + ' · т. ' + chNames.join(', ') : 'колодец у т. ' + name, [
       us ? ['Изменить контур…', () => shapeDialog(o, us.pts.slice(), us)] : null,
       us ? ['Удалить контур', () => delUserShape(o, us)] : null,
       ch ? ['Перерисовать контур вручную…', () => shapeDialog(o, chNames.map(String), null)] : null,
       ch ? ['Удалить контур', () => hideAutoShape(o, chNames)] : null,
+      ...shapeItems,
       us || (ch && ch.poly && ch.poly.length < 3) ? null : [on ? 'Снять оранжевый' : 'Окрасить в оранжевый', () => { if (on) delete o.paint.wl[name]; else o.paint.wl[name] = true; compute(o); render(); toast('Колодец у т. ' + name + (on ? ': окраска снята' : ' окрашен оранжевым')); }, !on],
       ['Отмена', null]]);
   }
@@ -2815,6 +2840,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   /* правка соединений прямо на листе, как в AutoCAD: протянуть от точки к точке — соединить/разъединить; линия — выделить, Del — удалить;
      ручки на концах выделенной линии — перетащить конец на другую точку. Всё пишется в коды точек (связь «..N»), Ctrl+Z — отменить */
   function bindLinks(o, sheet, page) {
+    linkKeys();
     if (!S.linkMode) return;
     const NS = 'http://www.w3.org/2000/svg', ov = document.createElementNS(NS, 'svg'); ov.setAttribute('viewBox', '0 0 ' + page.w + ' ' + page.h); ov.setAttribute('class', 'sheet-hot link-ov'); sheet.classList.add('link-mode'); sheet.append(ov);
     const mk = (tag, at) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); return e; };
@@ -2839,12 +2865,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const setCode = (p, code) => { const key = p.nameWas || p.name, orig = job0().points.find(q => String(q.name) === String(key)); if (orig && code === String(orig.code).trim()) delete o.codeEdit[key]; else o.codeEdit[key] = code; };
     const build = (raw, links) => { const pc = G.parseCode(raw); return pc.base + (links.length ? '..' + links.map(l => l === 'prev' ? '' : l).join(',') : '') + pc.parts.map(x => '_' + x).join(''); };
     const snap = () => { (o.linkUndo = o.linkUndo || []).push(JSON.stringify({ c: o.codeEdit, x: o.cutLinks || {} })); if (o.linkUndo.length > 100) o.linkUndo.shift(); };
-    const removeSeg = s => { const own = G.parseCode(s.b.pc.raw); if (s.link && own.links.includes(s.link)) setCode(s.b, build(s.b.pc.raw, own.links.filter(l => l !== s.link))); else { o.cutLinks = o.cutLinks || {}; o.cutLinks[s.a.name + '|' + s.b.name] = true; } };
+    const removeSeg = s => { const own = G.parseCode(s.b.pc.raw); if (s.link && own.links.includes(s.link)) setCode(s.b, build(s.b.pc.raw, own.links.filter(l => l !== s.link))); o.cutLinks = o.cutLinks || {}; o.cutLinks[s.a.name + '|' + s.b.name] = true; }; // разрыв запоминаем всегда: иначе, когда у точки в коде не останется связей, вернётся её связь по линии DXF
     const addLink = (a, b) => { let pa = P(a), pb = P(b); if (!pa || !pb) return false; if (pa.idx > pb.idx) [pa, pb] = [pb, pa]; // связь пишется на более поздней точке и ведёт к более ранней
       if (o.cutLinks) { delete o.cutLinks[pa.name + '|' + pb.name]; delete o.cutLinks[pb.name + '|' + pa.name]; if (segAfter(pa, pb)) return true; }
       const pts0 = o.model.points, prev = pts0[pb.idx - 1], pole = z => z.role === 'point' && z.entry && /опор|столб/i.test(z.entry.name);
       const tok = prev === pa && !(pb.role === 'line' && pole(pa)) && pa.role !== 'well' && pa.role !== 'ring' && !G.parseCode(pb.pc.raw).links.includes('prev') ? 'prev' : String(pa.name);
-      setCode(pb, build(pb.pc.raw, G.parseCode(pb.pc.raw).links.concat([tok]))); return true; };
+      const own = G.parseCode(pb.pc.raw).links, keep = pb.pc.byLine && !own.length ? (pb.pc.links || []).filter(l => !(o.cutLinks && (o.cutLinks[l + '|' + pb.name] || o.cutLinks[pb.name + '|' + l]))) : []; // связь по линии DXF держится, только пока в коде нет своих связей — сохраняем её в код, иначе соседняя линия пропадёт
+      setCode(pb, build(pb.pc.raw, [...new Set(own.concat(keep, [tok]))])); return true; };
     const segAfter = (pa, pb) => { compute(o); return !!segOf(String(pa.name), String(pb.name)); };
     const done = msg => { compute(o); render(); if (msg) toast(msg); };
     const toggle = (a, b) => { const s = segOf(a, b); snap(); if (s) { removeSeg(s); S.selSeg = null; done('Разъединено: ' + a + ' — ' + b); } else { addLink(a, b); done('Соединено: ' + a + ' — ' + b + ' (связь записана в код точки)'); } };
@@ -2854,6 +2881,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       const g = ev.target.closest('.lk-grip'), hp = ev.target.closest('.hitp'), sg = ev.target.closest('.edl[data-key^="sg:"]'); const q = toSvg(ev);
       if (g) drag = { mode: 'grip', from: g.dataset.other, moving: g.dataset.me, seg: S.selSeg };
       else if (hp) drag = { mode: 'link', from: hp.getAttribute('data-key').slice(3) };
+      else if (!sg && nearest(q)) drag = { mode: 'link', from: nearest(q) }; // промахнулись мимо кружка точки — берём ближайшую
       else if (sg) { S.selSeg = sg.getAttribute('data-key').slice(3); paint(); ev.preventDefault(); return; }
       else { if (S.selSeg) { S.selSeg = null; paint(); } return; }
       ev.preventDefault(); ev.stopPropagation(); drag.x0 = q.x; drag.y0 = q.y; drag.moved = false; try { sheet.setPointerCapture(ev.pointerId); } catch (e) {} }, true);
@@ -2866,6 +2894,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if (t === d.moving) { paint(); return; }
       const [a, b] = d.seg.split('|'), s = segOf(a, b); snap(); if (s) removeSeg(s); compute(o); addLink(d.from, t); S.selSeg = null; done('Конец линии перенесён: ' + d.from + ' — ' + t + ' (было ' + d.from + ' — ' + d.moving + ')'); };
     sheet.addEventListener('pointerup', up); sheet.addEventListener('pointercancel', () => { drag = null; paint(); });
+  }
+  function linkKeys() {
     if (!S.linkKeys) { S.linkKeys = true; document.addEventListener('keydown', ev => {
       const tag = (ev.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea' || tag === 'select' || $('.inline-edit') || $('.modal')) return;
       const oc = cur(); if (!oc || !oc.model) return;
@@ -2875,7 +2905,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if ((ev.key === 'Delete' || ev.key === 'Backspace') && S.selSeg) { ev.preventDefault(); const [a, b] = S.selSeg.split('|'), s = oc.model.segs.find(x => (String(x.a.name) === a && String(x.b.name) === b) || (String(x.a.name) === b && String(x.b.name) === a)); if (!s) return;
         (oc.linkUndo = oc.linkUndo || []).push(JSON.stringify({ c: oc.codeEdit, x: oc.cutLinks || {} }));
         const own = G.parseCode(s.b.pc.raw); if (s.link && own.links.includes(s.link)) { const pc = own, links = own.links.filter(l => l !== s.link), code = pc.base + (links.length ? '..' + links.map(l => l === 'prev' ? '' : l).join(',') : '') + pc.parts.map(x => '_' + x).join(''), orig = (oc.job || oc.survey.job).points.find(q => String(q.name) === String(s.b.name)); if (orig && code === String(orig.code).trim()) delete oc.codeEdit[s.b.name]; else oc.codeEdit[s.b.name] = code; }
-        else { oc.cutLinks = oc.cutLinks || {}; oc.cutLinks[s.a.name + '|' + s.b.name] = true; }
+        oc.cutLinks = oc.cutLinks || {}; oc.cutLinks[s.a.name + '|' + s.b.name] = true;
         S.selSeg = null; compute(oc); render(); toast('Линия ' + a + ' — ' + b + ' удалена'); return; }
       if ((ev.ctrlKey || ev.metaKey) && (ev.key === 'z' || ev.key === 'я' || ev.key === 'Z' || ev.key === 'Я')) { ev.preventDefault(); const u = oc.linkUndo && oc.linkUndo.pop(); if (!u) { toast('Нечего отменять'); return; } const r = JSON.parse(u); oc.codeEdit = r.c; oc.cutLinks = r.x; S.selSeg = null; compute(oc); render(); toast('Отменено'); }
     }); }
@@ -2963,8 +2993,12 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return h('details', { class: 'pts ptsbox', open: S.ptsOpen, ontoggle: e => { S.ptsOpen = e.target.open; } }, h('summary', {}, 'Точки и коды (' + o.model.points.length + ')'),
       h('p', { class: 'hint' }, 'Код можно поправить здесь: чертёж перестроится, в папку пойдёт исправленный .pco, исходный останется как _orig. Камера: 3 точки подряд с кодом камеры — четвёртый угол достраивается.'),
       h('table', { class: 'ctbl ptbl' }, h('thead', {}, h('tr', {}, ['№', 'Код', 'Что снято'].map(t => h('th', {}, t)))), h('tbody', {}, rows)),
-      o.model.wells.length ? h('div', {}, h('p', { class: 'hint' }, 'Колодцы: длинная ось ставится вдоль ближайшего отрезка трассы. Если нужно иначе — впишите азимут оси в градусах (0 — на север, 90 — на восток).'),
-        h('table', { class: 'ctbl ptbl' }, h('thead', {}, h('tr', {}, ['Точка', 'Азимут оси, °', 'Колодец'].map(t => h('th', {}, t)))), h('tbody', {}, o.model.wells.map(w => { const inp = h('input', { type: 'text', placeholder: 'авто ' + Math.round(w.azDeg), 'aria-label': 'Азимут колодца у точки ' + w.point.name, onchange: e => { const v = e.target.value.trim().replace(',', '.'); if (v === '') delete o.wellAngle[w.point.name]; else o.wellAngle[w.point.name] = v; compute(o); render(); } }); inp.value = o.wellAngle[w.point.name] != null ? o.wellAngle[w.point.name] : ''; return h('tr', {}, h('td', {}, w.point.name), h('td', {}, inp), h('td', {}, (w.title ? w.title + ' ' : '') + G.fmtNum(w.l, 2) + '×' + G.fmtNum(w.w, 2))); })))) : null);
+      o.model.wells.length ? h('div', {}, h('p', { class: 'hint' }, 'Колодцы: длинная ось ставится вдоль ближайшего отрезка трассы. Если нужно иначе — впишите азимут оси в градусах (0 — на север, 90 — на восток). Нестандартный колодец (люк не по центру): выберите форму и сдвиньте контур — мышью за линию контура на чертеже или впишите смещение в метрах вдоль оси и поперёк.'),
+        h('table', { class: 'ctbl ptbl' }, h('thead', {}, h('tr', {}, ['Точка', 'Азимут оси, °', 'Колодец', 'Форма', 'Смещение контура, м (вдоль; поперёк)'].map(t => h('th', {}, t)))), h('tbody', {}, o.model.wells.map(w => { const inp = h('input', { type: 'text', placeholder: 'авто ' + Math.round(w.azDeg), 'aria-label': 'Азимут колодца у точки ' + w.point.name, onchange: e => { const v = e.target.value.trim().replace(',', '.'); if (v === '') delete o.wellAngle[w.point.name]; else o.wellAngle[w.point.name] = v; compute(o); render(); } }); inp.value = o.wellAngle[w.point.name] != null ? o.wellAngle[w.point.name] : ''; const nm = w.point.name, ws = (o.wellShape = o.wellShape || {}), wf = (o.wellShift = o.wellShift || {});
+            const sel = h('select', { 'aria-label': 'Форма колодца у точки ' + nm, onchange: e => { if (e.target.value) ws[nm] = e.target.value; else delete ws[nm]; compute(o); render(); } }, [['', 'по коду'], ['rect', 'прямоугольник'], ['oct', 'восьмиугольник'], ['round', 'круглый']].map(([v, t]) => { const op = h('option', { value: v }, t); if ((ws[nm] || '') === v) op.selected = true; return op; }));
+            const sf = h('input', { type: 'text', placeholder: '0; 0', 'aria-label': 'Смещение контура колодца у точки ' + nm, onchange: e => { const m = e.target.value.trim().replace(/,(?=\d)/g, '.').split(/[;\s]+/).filter(Boolean).map(Number); if (!m.length || m.every(x => !x)) delete wf[nm]; else if (m.every(isFinite)) { wf[nm] = { u: m[0] || 0, v: m[1] || 0 }; if (o.wellAngle[nm] == null || o.wellAngle[nm] === '') o.wellAngle[nm] = String(Math.round(w.azDeg * 10) / 10); } else { toast('Смещение: два числа через «;», например 0,35; -0,2'); return; } compute(o); render(); } });
+            if (wf[nm]) sf.value = G.fmtNum(wf[nm].u, 2) + '; ' + G.fmtNum(wf[nm].v, 2);
+            return h('tr', {}, h('td', {}, nm), h('td', {}, inp), h('td', {}, (w.title ? w.title + ' ' : '') + G.fmtNum(w.l, 2) + '×' + G.fmtNum(w.w, 2)), h('td', {}, sel), h('td', {}, sf)); })))) : null);
   }
   function roleAskBox(o, a) {
     const orig = (o.job || o.survey.job).points.find(p => p.name === a.point), cur = (o.codeEdit[a.point] != null ? o.codeEdit[a.point] : orig.code), next = a.to + cur.replace(/\s+/g, '').slice(G.parseCode(cur).base.length);
