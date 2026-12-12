@@ -31189,18 +31189,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
   /* клик по линии трубы/кабеля — подпись этого отрезка (диаметр, число труб): программа сама впишет её в код точки, к которой отрезок относится */
   function inlineSeg(o, key, ev) {
     const sheet = $('.sheet'); if (!sheet || $('.inline-edit')) return; const [an, bn] = key.split('|'), sg = o.model.segs.find(q => String(q.a.name) === an && String(q.b.name) === bn); if (!sg) return;
-    const isCase = z => z.role === 'line' && z.entry && (z.entry.style === 'dash' || /футляр/i.test(z.entry.name)), pole = sg.b.role === 'point' ? sg.b : sg.a.role === 'point' ? sg.a : null, own = pole || sg.b, override = !pole && !sg.gnb && isCase(sg.b) !== isCase(sg.a) && isCase(sg.b), p = own, raw = p.pc.raw, pc = G.parseCode(raw); // каждый отрезок правится отдельно: подпись несёт точка со связью «..» (конец отрезка); вход в футляр — подпись только этого отрезка // отрезок до опоры — подпись на опоре (65_2d50); иначе её несёт точка со связью «..» (конец отрезка), если диаметр не задан на другом конце
-    if (pc.perLink && !override) { inlineCode(o, p.name); return; } // несколько связей с разными трубами — правится код целиком
-    const sb = sheet.getBoundingClientRect(), cur = String(sg.diam || '').replace(/\s*ГНБ\s*/, '').trim(), hint = 'отрезок ' + an + '–' + bn + ' · подпись труб, например 2д110 или 1тр63 · ' + (override ? 'только для этого отрезка (вход в футляр)' : 'впишется в код т. ' + p.name) + ' · Enter — применить, Esc — отмена';
+    const sb = sheet.getBoundingClientRect(), cur = String(sg.diam || '').replace(/\s*ГНБ\s*/, '').trim(), hint = 'отрезок ' + an + '–' + bn + ' · подпись труб, например 2д110 или 1тр63 · ' + 'только для этого отрезка' + ' · Enter — применить, Esc — отмена';
     const el = h('input', { class: 'inline-edit code', type: 'text', 'aria-label': 'Подпись труб на отрезке ' + an + '–' + bn, spellcheck: 'false', placeholder: 'например 2д110' }); el.value = cur; el.style.cssText = 'left:' + (ev.clientX - sb.left - 60) + 'px;top:' + (ev.clientY - sb.top + 10) + 'px;width:210px';
     const tip = h('div', { class: 'inline-tip' }, hint); tip.style.cssText = 'left:' + (ev.clientX - sb.left - 60) + 'px;top:' + (ev.clientY - sb.top + 42) + 'px';
     let done = false; const commit = save => { if (done) return; done = true; el.remove(); tip.remove(); if (!save) return; const v = el.value.replace(/\s*ГНБ\s*/i, '').replace(/\s+/g, '').trim(); if (v === cur.replace(/\s+/g, '')) return;
-      const prof = S.settings.profile, net = o.model.net || null, isDiam = part => !!G.interpretParts(prof, net, { parts: [part], base: pc.base, link: pc.link }, 'line').diamLabel;
-      if (override) { o.segDiam = o.segDiam || {}; o.segDiam[an + '|' + bn] = v ? (G.interpretParts(prof, net, { parts: [v], base: sg.a.pc.base, link: null }, 'line').diamLabel || v) : ''; compute(o); render(); toast('Отрезок ' + an + '–' + bn + ': ' + (v || 'без подписи')); return; }
-      let parts; if (sg.gnb && p.gnb) parts = pc.parts.map(part => /^(гнб|gnb|hdd|прокол|prokol)/i.test(part) ? 'гнб' + (p.gnb.to || '') + (v ? '-' + v : '') : part); // у прокола свой диаметр — внутри «гнб»
-      else { parts = pc.parts.filter(part => !isDiam(part)); if (v) parts.unshift(v); }
-      const head = pc.base + (pc.link ? '..' + (pc.link === 'prev' ? '' : pc.links.join(',')) : ''), code = head + parts.map(x => '_' + x).join('');
-      const key = p.nameWas || p.name, orig = (o.job || o.survey.job).points.find(q => String(q.name) === String(key)); if (orig && code === String(orig.code).trim()) { delete o.codeEdit[key]; delete o.editMark[p.name]; } else { o.codeEdit[key] = code; o.markAsk = { name: p.name, was: raw, now: code }; } compute(o); render(); };
+      o.segDiam = o.segDiam || {};
+      delete o.segDiam[bn + '|' + an];
+      o.segDiam[key] = v ? (G.interpretParts(S.settings.profile, o.model.net, { parts: [v], base: sg.a.pc.base, link: null }, 'line').diamLabel || v) : '';
+      compute(o); render(); toast('Отрезок ' + an + '–' + bn + ' · ' + (v || 'без подписи')); };
     el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); commit(true); } else if (e.key === 'Escape') commit(false); e.stopPropagation(); }); el.addEventListener('blur', () => commit(true));
     sheet.append(el, tip); el.focus(); el.select();
   }
