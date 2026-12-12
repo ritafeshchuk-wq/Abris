@@ -31091,9 +31091,6 @@ function photoTools(bar,o) {
     S.photoMode=!S.photoMode; S.linkMode=false; S.shapePick=null; render();
   }},'Фото'));
   if(!S.photoMode)return;
-  const input=h('input',{placeholder:'Название фото','aria-label':'Название фото',style:'width:110px'});
-  bar.append(input);
-  input.dataset.photoName='1';
   if(o.lastPhoto)bar.append(h('button',{class:'btn small',onclick:()=>{
     const list=o.lastPhoto.list;list.splice(list.indexOf(o.lastPhoto.mark),1);delete o.lastPhoto;compute(o);render();
   }},'Отменить фото'));
@@ -31108,7 +31105,8 @@ function bindPhoto(sheet,o,page) {
   }
   function stop(e){e.stopImmediatePropagation();e.preventDefault();}
   sheet.addEventListener('pointerdown',e=>{
-    if(e.button!==0 || drag)return;
+    if(e.target.closest('.inline-edit') || e.button!==0 || drag)return;
+    sheet.querySelector('.inline-edit')?.blur();
     const start=pointer(e),current=S.scheme?schemePage(o):page,f=photoFrame(current);
     if(f && (start.x<f.area.x||start.y<f.area.y||start.x>f.area.x+f.area.w||start.y>f.area.y+f.area.h))return;
     stop(e);sheet.setPointerCapture(e.pointerId);
@@ -31124,12 +31122,37 @@ function bindPhoto(sheet,o,page) {
     let dx=q.x-start.x,dy=q.y-start.y;if(Math.hypot(dx,dy)<1){dx=9;dy=-6;}
     o.pageMarks ||= {};const list=f?(o.mapPhotos ||= []):(o.pageMarks[S.page] ||= []);
     const count=(o.mapPhotos||[]).length+Object.values(o.pageMarks).flat().filter(m=>m.kind==='photo').length;
-    const name=document.querySelector('[data-photo-name]')?.value.trim()||'Фото '+(count+1);
+    const name='Фото '+(count+1);
     const mark=f?{east:f.win.y0+(start.x-f.area.x)*f.den/1000,north:f.win.x0+(f.area.y+f.area.h-start.y)*f.den/1000,dx,dy,name}:
       {kind:'photo',x:start.x,y:start.y,x2:start.x+dx,y2:start.y+dy,name};
     list.push(mark);o.lastPhoto={mark,list};compute(o);render();
+    editPhotoName(o,mark,start);
   },true);
-  for(const event of ['click','dblclick'])sheet.addEventListener(event,stop,true);
+  for(const event of ['click','dblclick'])sheet.addEventListener(event,e=>{if(!e.target.closest('.inline-edit'))stop(e);},true);
+}
+
+function editPhotoName(o,mark,anchor) {
+  const sheet=document.querySelector('.sheet'), draw=sheet.querySelector('.sheet-draw');
+  const at=new DOMPoint(anchor.x,anchor.y).matrixTransform(draw.querySelector('svg').getScreenCTM());
+  const rect=sheet.getBoundingClientRect(),width=Math.min(190,rect.width-8);
+  const el=h('input',{class:'inline-edit','aria-label':'Название фото',type:'text'});
+  el.value=mark.name;
+  el.style.cssText='position:absolute;z-index:20;width:'+width+'px;box-sizing:border-box;left:'+Math.max(2,Math.min(rect.width-width-2,at.x-rect.left+10))+'px;top:'+Math.max(2,Math.min(rect.height-32,at.y-rect.top+8))+'px';
+  const fallback=mark.name;
+  function refresh(){
+    mark.name=el.value.trim()||fallback;
+    compute(o);
+    draw.innerHTML=G.pageSVG(S.scheme?schemePage(o):o.abris.pages[S.page]);
+  }
+  el.addEventListener('input',refresh);
+  el.addEventListener('keydown',e=>{
+    e.stopPropagation();
+    if(e.isComposing)return;
+    if(e.key==='Escape'){el.value=fallback;refresh();}
+    if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();el.blur();}
+  });
+  el.addEventListener('blur',()=>el.remove(),{once:true});
+  sheet.append(el);el.focus({preventScroll:true});el.select();
 }
   function desk() {
     const o = cur(), pages = o.abris.pages; if (S.page >= pages.length) S.page = 0; if (S.scheme && !o.model.points.length) S.scheme = false;
