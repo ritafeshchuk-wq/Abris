@@ -31127,7 +31127,8 @@ function bindPhoto(sheet,o,page) {
   function stop(e){e.stopImmediatePropagation();e.preventDefault();}
   sheet.addEventListener('pointerdown',e=>{
     if(e.target.closest('.inline-edit') || e.button!==0 || drag)return;
-    sheet.querySelector('.inline-edit input')?.blur();
+    const editor=sheet.querySelector('.inline-edit input');
+    if(editor){stop(e);editor.blur();return;}
     const start=pointer(e),current=S.scheme?schemePage(o):page,f=photoFrame(current);
     if(f && (start.x<f.area.x||start.y<f.area.y||start.x>f.area.x+f.area.w||start.y>f.area.y+f.area.h))return;
     stop(e);sheet.setPointerCapture(e.pointerId);
