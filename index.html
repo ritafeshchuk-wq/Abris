@@ -31132,7 +31132,7 @@ function bindPhoto(sheet,o,page) {
     if(f && (start.x<f.area.x||start.y<f.area.y||start.x>f.area.x+f.area.w||start.y>f.area.y+f.area.h))return;
     stop(e);sheet.setPointerCapture(e.pointerId);
     const line=document.createElementNS('http://www.w3.org/2000/svg','line');
-    for(const [key,value] of Object.entries({x1:start.x,y1:start.y,x2:start.x,y2:start.y,stroke:'#1f3a93','stroke-width':0.7}))line.setAttribute(key,value);
+    for(const [key,value] of Object.entries({x1:start.x,y1:start.y,x2:start.x,y2:start.y,stroke:'#d71920','stroke-width':0.7}))line.setAttribute(key,value);
     sheet.querySelector('.sheet-draw svg').append(line);drag={id:e.pointerId,start,line,f};
   },true);
   sheet.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;stop(e);const q=pointer(e);drag.line.setAttribute('x2',q.x);drag.line.setAttribute('y2',q.y);},true);
@@ -32003,7 +32003,7 @@ function editPhotoName(o,mark,anchor) {
     } catch(e){toast('Не удалось открыть: '+e.message);} finally{busy(false);} }; input.click();
   }
   function cameraItems(m) {
-    const c='#1f3a93', a=Math.atan2(m.y2-m.y,m.x2-m.x), line=(x1,y1,x2,y2)=>({t:'line',x1,y1,x2,y2,w:.45,c});
+    const c='#d71920', a=Math.atan2(m.y2-m.y,m.x2-m.x), line=(x1,y1,x2,y2)=>({t:'line',x1,y1,x2,y2,w:.45,c});
     return [line(m.x,m.y,m.x2,m.y2),line(m.x2,m.y2,m.x2-3*Math.cos(a-.45),m.y2-3*Math.sin(a-.45)),line(m.x2,m.y2,m.x2-3*Math.cos(a+.45),m.y2-3*Math.sin(a+.45)),
       {t:'rect',x:m.x-3,y:m.y-2,w:6,h:4,lw:.45,c,fill:'#fff'},{t:'rect',x:m.x-1.6,y:m.y-3,w:2.5,h:1,lw:.4,c,fill:'#fff'},
       {t:'circle',x:m.x,y:m.y,r:1.2,lw:.4,c,fill:'#fff'},{t:'text',x:m.x+4,y:m.y+1,s:m.name,size:10,c,halo:true}];
