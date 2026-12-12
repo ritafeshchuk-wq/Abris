@@ -31096,7 +31096,28 @@ function photoTools(bar,o) {
   }},'Отменить фото'));
 }
 function bindPhoto(sheet,o,page) {
-  if(!S.photoMode || !['scheme','sheet','detail'].includes(page.kind))return;
+  if(!['scheme','sheet','detail'].includes(page.kind))return;
+  function cameraAt(e){
+    if(e.target.closest('.inline-edit'))return;
+    const q=pointer(e),f=photoFrame(S.scheme?schemePage(o):page);
+    const candidates=[];
+    if(f)for(const mark of o.mapPhotos||[]){
+      const x=f.area.x+(mark.east-f.win.y0)*1000/f.den;
+      const y=f.area.y+f.area.h-(mark.north-f.win.x0)*1000/f.den;
+      if(x>=f.area.x && x<=f.area.x+f.area.w && y>=f.area.y && y<=f.area.y+f.area.h)candidates.push({mark,x,y});
+    }
+    if(!S.scheme)for(const mark of o.pageMarks?.[S.page]||[]){
+      if(mark.kind==='photo')candidates.push({mark,x:mark.x,y:mark.y});
+    }
+    return candidates.reverse().find(c=>Math.abs(q.x-c.x)<=3.4 && Math.abs(q.y-c.y)<=3);
+  }
+  sheet.addEventListener('pointerdown',e=>{if(cameraAt(e))e.stopImmediatePropagation();},true);
+  sheet.addEventListener('click',e=>{if(cameraAt(e))stop(e);},true);
+  sheet.addEventListener('dblclick',e=>{
+    const hit=cameraAt(e);if(!hit)return;
+    stop(e);sheet.querySelector('.inline-edit')?.blur();editPhotoName(o,hit.mark,hit);
+  },true);
+  if(!S.photoMode)return;
   sheet.style.cursor='crosshair';sheet.style.touchAction='none';
   let drag=null;
   function pointer(e){
