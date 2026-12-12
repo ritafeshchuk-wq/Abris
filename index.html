@@ -31111,6 +31111,13 @@ function bindPhoto(sheet,o,page) {
     }
     return candidates.reverse().find(c=>Math.abs(q.x-c.x)<=3.4 && Math.abs(q.y-c.y)<=3);
   }
+  // Keep the new photo editor focused until the right-click gesture completes.
+  const pendingPhoto=()=>sheet.querySelector('[data-pending-photo]');
+  sheet.addEventListener('pointerdown',e=>{if(e.button===2 && pendingPhoto())stop(e);},true);
+  sheet.addEventListener('contextmenu',e=>{
+    const panel=pendingPhoto();
+    if(panel){stop(e);panel.querySelector('button').click();}
+  },true);
   sheet.addEventListener('pointerdown',e=>{if(cameraAt(e))e.stopImmediatePropagation();},true);
   sheet.addEventListener('click',e=>{if(cameraAt(e))stop(e);},true);
   sheet.addEventListener('dblclick',e=>{
@@ -31148,12 +31155,12 @@ function bindPhoto(sheet,o,page) {
     const mark=f?{east:f.win.y0+(start.x-f.area.x)*f.den/1000,north:f.win.x0+(f.area.y+f.area.h-start.y)*f.den/1000,dx,dy,name}:
       {kind:'photo',x:start.x,y:start.y,x2:start.x+dx,y2:start.y+dy,name};
     list.push(mark);o.lastPhoto={mark,list};compute(o);render();
-    editPhotoName(o,mark,start);
+    editPhotoName(o,mark,start,true);
   },true);
   for(const event of ['click','dblclick'])sheet.addEventListener(event,e=>{if(!e.target.closest('.inline-edit'))stop(e);},true);
 }
 
-function editPhotoName(o,mark,anchor) {
+function editPhotoName(o,mark,anchor,isNew=false) {
   const sheet=document.querySelector('.sheet'), draw=sheet.querySelector('.sheet-draw');
   const at=new DOMPoint(anchor.x,anchor.y).matrixTransform(draw.querySelector('svg').getScreenCTM());
   const rect=sheet.getBoundingClientRect(),width=Math.min(190,rect.width-8);
@@ -31174,6 +31181,7 @@ function editPhotoName(o,mark,anchor) {
     if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();el.blur();}
   });
   const panel=h('div',{class:'inline-edit',role:'group','aria-label':'Редактор фото'});
+  if(isNew){panel.dataset.pendingPhoto='1';panel.title='Правый щелчок — отменить место фото';}
   panel.style.cssText=el.style.cssText+';height:auto;display:grid;gap:4px;padding:4px;background:white';
   el.style.cssText='width:100%;box-sizing:border-box';el.className='';
   const remove=h('button',{class:'btn small danger',type:'button',onclick:()=>{
