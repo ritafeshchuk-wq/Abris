@@ -30358,7 +30358,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       }
       legendItems(model, st, f.x + 3, footY + 6.8, f.w - 6).forEach(x => it.push(x));
       const win = sh.win, inWin = q => q.y >= win.y0 && q.y <= win.y1 && q.x >= win.x0 && q.x <= win.x1, hasChg = !!((st.changed && model.points.some(q => st.changed[q.name] && inWin(q))) || (st.removed && st.removed.some(inWin)));
-      pages.push({ kind: 'sheet', w: PW, h: PH, items: it, hots: map.hots || [], sheetNo: i + 1, hasChg });
+      pages.push({ kind: 'sheet', photoFrame:{area:a,win:sh.win,den:sh.den}, w: PW, h: PH, items: it, hots: map.hots || [], sheetNo: i + 1, hasChg });
       // узлы, которым не хватило места на листе, — сразу за этим листом
       if (ins.rest.length) detailPages(model, obj, st, ins.rest, 'Узлы к листу ' + (i + 1)).forEach(pg => { pg.sheetNo = i + 1; pages.push(pg); });
     });
@@ -30958,7 +30958,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     o.drawSt = Object.assign({}, st.draw, { paint: o.paint, org: st.org, logo: st.logo, sheetOf: o.sheetOf || {}, scaleOf: o.scaleOf || {}, diffOnly: showDiff && (o.diffOnly !== undefined ? o.diffOnly : st.draw.diffOnly !== false), changed, marked, changedNote: showDiff ? 'изменено по сравнению с прежней съёмкой' : 'исправлено при оформлении', removed: showDiff ? o.diff.removed : null, diffRows: showDiff ? o.diff.rows : null, prevName: showDiff ? o.diff.name : '', photoPts: st.draw.photoIcons === false || st.draw.withPhotos === false ? null : o.photos.filter(q => q.point).reduce((mp, q) => { (mp[q.point] = mp[q.point] || []).push(q.n); return mp; }, {}) });
     o.abris = G.buildAbris(o.model, o.obj, o.drawSt);
     o.basePages = o.abris.pages;
-    o.abris.pages = markedPages(o.basePages, o.pageMarks || {});
+    o.abris.pages = markedPages(o.basePages, o.pageMarks || {}).map(page=>mapPhotos(page,o.mapPhotos));
     o.issues = [];
     if (!o.row) o.issues.push(S.rows.length ? 'Нет в списке заявок — адрес и коммуникацию заполните вручную (двойной клик по титульнику или поля ниже)' : 'Список заявок не загружен — адрес и коммуникацию заполните вручную');
     if (!o.survey) o.issues.push('Нет файла съёмки .pco/.are');
@@ -31063,13 +31063,74 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const map = G.renderMap(o.model, o.drawSt, { x: 0, y: 0, w: SW, h: SH }, win, den, { screen: true }), it = [{ t: 'rect', x: 0, y: 0, w: SW, h: SH, lw: 0, fill: '#fff' }, { t: 'clip', x: 0, y: 0, w: SW, h: SH, items: map.items }];
     const lod = den > 1200 ? 'только точки и линии — приблизьте колесом' : den > 600 ? 'трубы и колодцы — приблизьте ещё для номеров точек' : 'все подписи';
     it.push({ t: 'rect', x: 2, y: 2, w: 58, h: 7.5, lw: 0, fill: 'rgba(255,255,255,0.85)' }, { t: 'text', x: 4, y: 5.4, s: 'Схема · М 1:' + Math.round(den), size: 7, bold: true, c: '#1b2420', anchor: 'start' }, { t: 'text', x: 4, y: 8.4, s: lod, size: 5.5, c: '#55606a', anchor: 'start' });
-    return { kind: 'scheme', w: SW, h: SH, items: it, hots: den <= 250 ? (map.hots || []) : [], den, win }; // ручки поворота колодцев — только вблизи
+    return mapPhotos({ kind: 'scheme', w: SW, h: SH, items: it, hots: den <= 250 ? (map.hots || []) : [], den, win },o.mapPhotos); // ручки поворота колодцев — только вблизи
   }
   function schemeZoom(o, f, fx, fy) { const v = o.view || (o.view = schemeFit(o)), Ww = SW * v.den / 1000, Wh = SH * v.den / 1000, Y = v.cy - Ww / 2 + fx * Ww, X = v.cx + Wh / 2 - fy * Wh, den = Math.max(5, Math.min(v.den / f, schemeFit(o).den * 1.5)), Ww2 = SW * den / 1000, Wh2 = SH * den / 1000;
     o.view = { den, cy: Y - (fx - 0.5) * Ww2, cx: X + (fy - 0.5) * Wh2 }; redrawScheme(o); }
   function schemePan(o, dxmm, dymm) { const v = o.view; if (!v) return; v.cy -= dxmm * v.den / 1000; v.cx += dymm * v.den / 1000; redrawScheme(o); }
   let schemeRaf = 0; function redrawScheme(o) { if (schemeRaf) return; schemeRaf = requestAnimationFrame(() => { schemeRaf = 0; const sh = $('.sheet'); if (!sh || !S.scheme) return; const page = schemePage(o); const d = sh.querySelector('.sheet-draw'); if (d) d.innerHTML = G.pageSVG(page); if (S.hotDrag) return; const old = sh.querySelector('.sheet-hot:not(.link-ov)'); /* слой правки связей не трогаем — иначе после приближения или сдвига схемы связи перестают тянуться */ if (old) old.remove(); if (page.hots.length) sh.append(hotLayer(o, page)); /* пока тянем ручку, слой ручек не пересоздаём — иначе палец/мышь теряют ручку */ const zl = $('.zoom-val'); if (zl) zl.textContent = '1:' + Math.round(page.den); }); }
   function pageNames(pages) { return pages.map((p, i) => p.kind === 'title' ? 'Титульник' : p.kind === 'back' ? 'Задняя' : p.kind === 'table' && /Изменения/.test(p.name || '') ? 'Изменения' : p.kind === 'photo' ? 'Фото' : p.kind === 'section' ? 'Колодцы' : p.kind === 'detail' ? (p.sheetNo ? 'Узлы к л. ' + p.sheetNo : 'Узлы') : p.kind === 'control' ? 'Обоснование' : p.kind === 'trench' ? 'Траншея' : p.kind === 'table' ? (p.name === 'Ведомость длин' ? 'Длины' : 'Каталог') : 'Лист ' + (pages.slice(0, i + 1).filter(x => x.kind === 'sheet').length)); }
+function photoFrame(page) {
+  return page.photoFrame || (page.kind === 'scheme' && {area:{x:0,y:0,w:page.w,h:page.h},win:page.win,den:page.den});
+}
+function mapPhotos(page, marks) {
+  const f=photoFrame(page);
+  if (!f || !marks?.length) return page;
+  const a=f.area,k=1000/f.den, items=[];
+  for(const m of marks){
+    const x=a.x+(m.east-f.win.y0)*k,y=a.y+a.h-(m.north-f.win.x0)*k;
+    if(x>=a.x && x<=a.x+a.w && y>=a.y && y<=a.y+a.h)
+      items.push(...cameraItems({x,y,x2:x+m.dx,y2:y+m.dy,name:m.name}));
+  }
+  return {...page,items:page.items.concat({t:'clip',...a,items})};
+}
+function photoTools(bar,o) {
+  const supported=S.scheme || ['sheet','detail'].includes(o.abris.pages[S.page]?.kind);
+  if(!supported)return;
+  bar.append(h('button',{class:'btn small'+(S.photoMode?' primary':''),'aria-pressed':String(!!S.photoMode),onclick:()=>{
+    S.photoMode=!S.photoMode; S.linkMode=false; S.shapePick=null; render();
+  }},'Фото'));
+  if(!S.photoMode)return;
+  const input=h('input',{placeholder:'Название фото','aria-label':'Название фото',style:'width:110px'});
+  bar.append(input);
+  input.dataset.photoName='1';
+  if(o.lastPhoto)bar.append(h('button',{class:'btn small',onclick:()=>{
+    const list=o.lastPhoto.list;list.splice(list.indexOf(o.lastPhoto.mark),1);delete o.lastPhoto;compute(o);render();
+  }},'Отменить фото'));
+}
+function bindPhoto(sheet,o,page) {
+  if(!S.photoMode || !['scheme','sheet','detail'].includes(page.kind))return;
+  sheet.style.cursor='crosshair';sheet.style.touchAction='none';
+  let drag=null;
+  function pointer(e){
+    const svg=sheet.querySelector('.sheet-draw svg');
+    return new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function stop(e){e.stopImmediatePropagation();e.preventDefault();}
+  sheet.addEventListener('pointerdown',e=>{
+    if(e.button!==0 || drag)return;
+    const start=pointer(e),current=S.scheme?schemePage(o):page,f=photoFrame(current);
+    if(f && (start.x<f.area.x||start.y<f.area.y||start.x>f.area.x+f.area.w||start.y>f.area.y+f.area.h))return;
+    stop(e);sheet.setPointerCapture(e.pointerId);
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    for(const [key,value] of Object.entries({x1:start.x,y1:start.y,x2:start.x,y2:start.y,stroke:'#1f3a93','stroke-width':0.7}))line.setAttribute(key,value);
+    sheet.querySelector('.sheet-draw svg').append(line);drag={id:e.pointerId,start,line,f};
+  },true);
+  sheet.addEventListener('pointermove',e=>{if(drag?.id!==e.pointerId)return;stop(e);const q=pointer(e);drag.line.setAttribute('x2',q.x);drag.line.setAttribute('y2',q.y);},true);
+  sheet.addEventListener('pointercancel',()=>{drag?.line.remove();drag=null;},true);
+  sheet.addEventListener('pointerup',e=>{
+    if(drag?.id!==e.pointerId)return;stop(e);
+    const {start,line,f}=drag,q=pointer(e);drag=null;line.remove();sheet.releasePointerCapture(e.pointerId);
+    let dx=q.x-start.x,dy=q.y-start.y;if(Math.hypot(dx,dy)<1){dx=9;dy=-6;}
+    o.pageMarks ||= {};const list=f?(o.mapPhotos ||= []):(o.pageMarks[S.page] ||= []);
+    const count=(o.mapPhotos||[]).length+Object.values(o.pageMarks).flat().filter(m=>m.kind==='photo').length;
+    const name=document.querySelector('[data-photo-name]')?.value.trim()||'Фото '+(count+1);
+    const mark=f?{east:f.win.y0+(start.x-f.area.x)*f.den/1000,north:f.win.x0+(f.area.y+f.area.h-start.y)*f.den/1000,dx,dy,name}:
+      {kind:'photo',x:start.x,y:start.y,x2:start.x+dx,y2:start.y+dy,name};
+    list.push(mark);o.lastPhoto={mark,list};compute(o);render();
+  },true);
+  for(const event of ['click','dblclick'])sheet.addEventListener(event,stop,true);
+}
   function desk() {
     const o = cur(), pages = o.abris.pages; if (S.page >= pages.length) S.page = 0; if (S.scheme && !o.model.points.length) S.scheme = false;
     const names = pageNames(pages);
@@ -31083,15 +31144,16 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       h('select', { title: 'Формат листов чертежа и узлов (титульник и таблицы — A4)', onchange: e => { S.settings.draw.paper = e.target.value; saveSettings(); S.objects.forEach(compute); S.page = Math.min(S.page, 1); render(); } }, [['A4', 'A4'], ['A4L', 'A4 альбом'], ['A3', 'A3'], ['A3L', 'A3 альбом'], ['A2', 'A2'], ['A2L', 'A2 альбом'], ['A1', 'A1'], ['A1L', 'A1 альбом'], ['A0', 'A0'], ['A0L', 'A0 альбом']].map(([v, t]) => h('option', { value: v, selected: (S.settings.draw.paper || 'A4') === v }, t))),
       h('select', { title: 'Компоновка листов', onchange: e => { S.settings.draw.layout = e.target.value; saveSettings(); S.objects.forEach(compute); S.page = 0; render(); } }, [['split', 'Листы: по масштабу'], ['one', 'Всё на один лист']].map(([v, t]) => h('option', { value: v, selected: lay === v }, t))),
       h('button', { class: 'btn small', title: 'Мельче (колесо мыши над листом)', onclick: () => S.scheme ? schemeZoom(o, 1 / 1.25, 0.5, 0.5) : setZoom((S.zoom || 1) / 1.25) }, '−'), h('span', { class: 'zoom-val', title: 'Масштаб на экране' }, S.scheme ? '1:' + Math.round((o.view || schemeFit(o)).den) : Math.round(zoom * 100) + '%'), h('button', { class: 'btn small', title: 'Крупнее (колесо мыши над листом)', onclick: () => S.scheme ? schemeZoom(o, 1.25, 0.5, 0.5) : setZoom((S.zoom || 1) * 1.25) }, '+'), h('button', { class: 'btn small', title: 'Вернуть целиком', onclick: () => { if (S.scheme) { o.view = null; redrawScheme(o); } else setZoom(1); } }, S.scheme ? 'Весь объект' : 'Весь лист'));
-    zoombar.append(h('button', { class: 'btn small' + (S.linkMode ? ' primary' : ''), title: 'Правка соединений (клавиша L): тяните от точки к точке — соединить или разъединить; клик по линии — выделить, Del — удалить; ручку на конце выделенной линии перетащите на другую точку; Ctrl+Z — отменить', onclick: () => { S.linkMode = !S.linkMode; S.selSeg = null; render(); if (S.linkMode) toast('Правка связей: тяните от точки к точке, клик по линии — выделить, Del — удалить, ручку на конце — на другую точку. Esc — выйти'); } }, S.linkMode ? 'Связи: правка' : 'Связи'));
-    zoombar.append(h('button', { class: 'btn small', onclick: () => pageEditor(o.basePages, o.pageMarks || {}, o.tlg, o) }, 'Фото'));
+    zoombar.append(h('button', { class: 'btn small' + (S.linkMode ? ' primary' : ''), title: 'Правка соединений (клавиша L): тяните от точки к точке — соединить или разъединить; клик по линии — выделить, Del — удалить; ручку на конце выделенной линии перетащите на другую точку; Ctrl+Z — отменить', onclick: () => { S.photoMode=false; S.linkMode = !S.linkMode; S.selSeg = null; render(); if (S.linkMode) toast('Правка связей: тяните от точки к точке, клик по линии — выделить, Del — удалить, ручку на конце — на другую точку. Esc — выйти'); } }, S.linkMode ? 'Связи: правка' : 'Связи'));
+    photoTools(zoombar,o);
     const tabs = h('div', { class: 'tabs', role: 'tablist' }, o.model.points.length ? h('button', { class: 'tab scheme-tab' + (S.scheme ? ' on' : ''), role: 'tab', title: 'Весь объект на экране: колесо приближает, подписи появляются по мере увеличения', onclick: () => { S.scheme = true; render(); } }, 'Схема') : null, names.map((nm, i) => h('button', { class: 'tab' + (i === S.page && !S.scheme ? ' on' : ''), role: 'tab', onclick: () => { S.page = i; S.scheme = false; render(); } }, nm)), zoombar);
     const page = S.scheme ? schemePage(o) : pages[S.page];
     const sheet = h('div', { class: 'sheet' + (S.scheme ? ' scheme' : '') }, h('div', { class: 'sheet-draw', html: G.pageSVG(page) }));
     if (zoom !== 1 && !S.scheme) { sheet.style.maxWidth = 'none'; sheet.style.width = 'calc(min(100%, 860px) * ' + zoom + ')'; }
     const hots = page.hots || []; if (hots.length) sheet.append(hotLayer(o, page));
+    bindPhoto(sheet,o,page);
     const kind = page.kind, editable = kind === 'title' || kind === 'back' || kind === 'sheet' || kind === 'detail' || kind === 'scheme'; if (editable) bindInline(o, sheet); if (kind === 'sheet' || kind === 'detail' || kind === 'scheme') bindLinks(o, sheet, page);
-    return h('section', { class: 'desk' }, tabs, kind === 'scheme' ? h('p', { class: 'desk-hint' }, 'Схема на экране (в абрис не идёт): колесо — приблизить, подписи труб, колодцев и номера точек появляются по мере увеличения; лист таскается мышью. Клик по точке или линии и двойной клик по подписи — правка, как на листах.') : editable ? h('p', { class: 'desk-hint' + (S.linkMode && (kind === 'sheet' || kind === 'detail') ? ' lk-on' : '') }, S.linkMode && (kind === 'sheet' || kind === 'detail') ? 'Правка связей (L — вкл/выкл). Протяните от точки к точке — соединить или разъединить. Клик по линии — выделить, Del — удалить, оранжевую ручку на конце — перетащить на другую точку. Ctrl+Z — отменить, Esc — выйти. Связи записываются в коды точек («..N»), как если бы их поправили вручную.' : (kind === 'sheet' || kind === 'detail') ? 'Клик по точке — исправить код или выделить её цветом для проверяющих. Клик по линии — подпись труб на этом отрезке (программа впишет её в код). Двойной клик (двойное касание) по подписи точки, выноске или подписи труб — правка кода точки: диаметр, связь, пояснение; линия перерисуется по новому коду. Enter — применить, Esc — отменить.' : 'Двойной клик (на телефоне — двойное касание) по любой надписи или пустой строке — правка прямо на листе. Enter — сохранить, Esc — отменить.') : null, hots.length ? h('p', { class: 'desk-hint' }, 'Колодец можно повернуть: потяните за круглую ручку мышью или пальцем. Двойное нажатие — вернуть автоматический поворот.') : null, h('div', { class: 'desk-scroll' }, sheet));
+    return h('section', { class: 'desk' }, tabs, S.photoMode && ['scheme','sheet','detail'].includes(kind) ? h('p',{class:'desk-hint'},'Фото: нажмите в месте съёмки и потяните в направлении кадра. Esc — выйти.') : kind === 'scheme' ? h('p', { class: 'desk-hint' }, 'Схема на экране (в абрис не идёт): колесо — приблизить, подписи труб, колодцев и номера точек появляются по мере увеличения; лист таскается мышью. Клик по точке или линии и двойной клик по подписи — правка, как на листах.') : editable ? h('p', { class: 'desk-hint' + (S.linkMode && (kind === 'sheet' || kind === 'detail') ? ' lk-on' : '') }, S.linkMode && (kind === 'sheet' || kind === 'detail') ? 'Правка связей (L — вкл/выкл). Протяните от точки к точке — соединить или разъединить. Клик по линии — выделить, Del — удалить, оранжевую ручку на конце — перетащить на другую точку. Ctrl+Z — отменить, Esc — выйти. Связи записываются в коды точек («..N»), как если бы их поправили вручную.' : (kind === 'sheet' || kind === 'detail') ? 'Клик по точке — исправить код или выделить её цветом для проверяющих. Клик по линии — подпись труб на этом отрезке (программа впишет её в код). Двойной клик (двойное касание) по подписи точки, выноске или подписи труб — правка кода точки: диаметр, связь, пояснение; линия перерисуется по новому коду. Enter — применить, Esc — отменить.' : 'Двойной клик (на телефоне — двойное касание) по любой надписи или пустой строке — правка прямо на листе. Enter — сохранить, Esc — отменить.') : null, hots.length ? h('p', { class: 'desk-hint' }, 'Колодец можно повернуть: потяните за круглую ручку мышью или пальцем. Двойное нажатие — вернуть автоматический поворот.') : null, h('div', { class: 'desk-scroll' }, sheet));
   }
   /* колесо над листом — масштаб на экране (точка под курсором стоит на месте), при увеличении лист можно таскать мышью; Shift+колесо — обычная прокрутка */
   function bindZoom(sc) {
@@ -31355,7 +31417,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (!S.linkKeys) { S.linkKeys = true; document.addEventListener('keydown', ev => {
       const tag = (ev.target.tagName || '').toLowerCase(); if (tag === 'input' || tag === 'textarea' || tag === 'select' || $('.inline-edit') || $('.modal')) return;
       const oc = cur(); if (!oc || !oc.model) return;
-      if ((ev.key === 'l' || ev.key === 'L' || ev.key === 'д' || ev.key === 'Д') && !ev.ctrlKey && !ev.metaKey) { S.linkMode = !S.linkMode; S.selSeg = null; render(); toast(S.linkMode ? 'Правка связей включена' : 'Правка связей выключена'); return; }
+      if ((ev.key === 'l' || ev.key === 'L' || ev.key === 'д' || ev.key === 'Д') && !ev.ctrlKey && !ev.metaKey) { S.photoMode=false; S.linkMode = !S.linkMode; S.selSeg = null; render(); toast(S.linkMode ? 'Правка связей включена' : 'Правка связей выключена'); return; }
+      if (ev.key==='Escape' && S.photoMode) { S.photoMode=false;render();return; }
       if (!S.linkMode) return;
       if (ev.key === 'Escape') { if (S.selSeg) { S.selSeg = null; render(); } else { S.linkMode = false; render(); toast('Правка связей выключена'); } return; }
       if ((ev.key === 'Delete' || ev.key === 'Backspace') && S.selSeg) { ev.preventDefault(); const [a, b] = S.selSeg.split('|'), s = oc.model.segs.find(x => (String(x.a.name) === a && String(x.b.name) === b) || (String(x.a.name) === b && String(x.b.name) === a)); if (!s) return;
@@ -31818,7 +31881,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 
   /* Повторное открытие абрисов и отметки фотографий. */
   const projectTag = 'ABRIS_PROJECT_V1:';
-  const editKeys = ['f','edited','fix','fixSkip','codeEdit','editMark','paint','wellAngle','wellShift','wellShape','slabSkip','sheetOf','scaleOf','roundCh','userShapes','hideCh','trench','clockShift','showDiff','diffOnly','rename','cutLinks','segDiam','codeMode','pageMarks'];
+  const editKeys = ['f','edited','fix','fixSkip','codeEdit','editMark','paint','wellAngle','wellShift','wellShape','slabSkip','sheetOf','scaleOf','roundCh','userShapes','hideCh','trench','clockShift','showDiff','diffOnly','rename','cutLinks','segDiam','codeMode','pageMarks','mapPhotos'];
   const cloneData = x => JSON.parse(JSON.stringify(x));
   function to64(bytes) { let s = ''; for (let i=0;i<bytes.length;i+=8192) s += String.fromCharCode(...bytes.subarray(i,i+8192)); return btoa(s); }
   function from64(s) { return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
